@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/theme_extensions.dart';
 import '../../../../core/utils/snackbar_utils.dart';
+import '../widgets/permission_dialog.dart';
+import '../../../../core/services/media/media_picker_service.dart';
 
 class ReportItemPage extends StatefulWidget {
   const ReportItemPage({super.key});
@@ -17,6 +19,8 @@ class _ReportItemPageState extends State<ReportItemPage> {
   final _titleController = TextEditingController();
   final _descriptionController = TextEditingController();
   final _locationController = TextEditingController();
+  final List<XFile> _selectedMedia = [];
+  final MediaPickerService _mediaPickerService = MediaPickerService();
 
   final List<Map<String, dynamic>> _categories = [
     {'name': 'Electronics', 'icon': Icons.devices_rounded},
@@ -201,8 +205,27 @@ class _ReportItemPageState extends State<ReportItemPage> {
                         children: [
                           // Add Photo Button
                           GestureDetector(
-                            onTap: () {
-                              // TODO: Implement image picker
+                            onTap: () async {
+                              final result = await _mediaPickerService.requestMediaPermissions();
+
+                              if (result == PermissionStatusResult.permanentlyDenied && mounted) {
+                                showDialog(
+                                  context: context,
+                                  builder: (_) => PermissionDialog(
+                                    title: 'Permission Required',
+                                    message: 'Camera and photo library permissions are permanently denied. Please open settings to grant access.',
+                                    onOpenSettings: openAppSettings,
+                                  ),
+                                );
+                                return;
+                              }
+
+                              if (result == PermissionStatusResult.granted) {
+                                final images = await _mediaPickerService.pickMultiImages();
+                                if (mounted) {
+                                  setState(() => _selectedMedia.addAll(images));
+                                }
+                              }
                             },
                             child: Container(
                               width: 100,

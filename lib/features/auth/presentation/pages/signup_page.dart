@@ -1,11 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lost_n_found/features/batch/domain/entities/batch_entity.dart';
+import 'package:lost_n_found/features/batch/presentation/state/batch_state.dart';
+import 'package:lost_n_found/features/batch/presentation/view_model/batch_viewnodel.dart';
 import '../../../../app/routes/app_routes.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/theme_extensions.dart';
 import '../../../../core/widgets/gradient_button.dart';
 import '../../../../core/utils/snackbar_utils.dart';
-import '../../../dashboard/presentation/pages/dashboard_page.dart';
+import 'login_page.dart';
+import '../view_model/auth_viewmodel.dart';
 
 class SignupPage extends ConsumerStatefulWidget {
   const SignupPage({super.key});
@@ -24,27 +28,21 @@ class _SignupPageState extends ConsumerState<SignupPage> {
 
   bool _obscurePassword = true;
   bool _obscureConfirmPassword = true;
-  bool _isLoading = false;
+  final bool _isLoading = false;
   bool _agreedToTerms = false;
   String? _selectedBatch;
   String _selectedCountryCode = '+977'; // Default Nepal
 
-  // Country codes
+  //Country codes
   final List<Map<String, String>> _countryCodes = [
-    {'code': '+977', 'name': 'Nepal', 'flag': '🇳🇵'},
-    {'code': '+91', 'name': 'India', 'flag': '🇮🇳'},
-    {'code': '+1', 'name': 'USA', 'flag': '🇺🇸'},
-    {'code': '+44', 'name': 'UK', 'flag': '🇬🇧'},
-    {'code': '+86', 'name': 'China', 'flag': '🇨🇳'},
+    {'code': '+977', 'name': 'Nepal', 'flag': 'NP'},
+    {'code': '+91', 'name': 'India', 'flag': 'IN'},
+    {'code': '+1', 'name': 'USA', 'flag': 'US'},
+    {'code': '+44', 'name': 'UK', 'flag': 'GB'},
+    {'code': '+86', 'name': 'China', 'flag': 'CN'},
   ];
 
-  // Mock batch data - will come from GET /api/v1/batches
-  final List<Map<String, String>> _batches = [
-    {'id': '1', 'name': '35A'},
-    {'id': '2', 'name': '35B'},
-    {'id': '3', 'name': '36A'},
-    {'id': '4', 'name': '36B'},
-  ];
+  List<BatchEntity> _batches=[];
 
   @override
   void dispose() {
@@ -66,17 +64,33 @@ class _SignupPageState extends ConsumerState<SignupPage> {
     }
 
     if (_formKey.currentState!.validate()) {
-      setState(() {
-        _isLoading = true;
-      });
+      final fullName = _nameController.text.trim();
+      final email = _emailController.text.trim();
+      final phoneNumber = '$_selectedCountryCode${_phoneController.text.trim()}';
+      final password = _passwordController.text.trim();
+      final username = email.split('@').first;
 
-      await Future.delayed(const Duration(seconds: 2));
+      await ref.read(authViewModelProvider.notifier).register(
+            fullName: fullName,
+            email: email,
+            phoneNumber: phoneNumber,
+            username: username,
+            password: password,
+            batchId: _selectedBatch,
+          );
 
-      if (mounted) {
-        setState(() {
-          _isLoading = false;
-        });
-        AppRoutes.pushReplacement(context, const DashboardPage());
+      if (!mounted) return;
+
+      final authState = ref.read(authViewModelProvider);
+
+      if (authState.status == AuthStatus.unauthenticated) {
+        SnackbarUtils.showSuccess(context, 'Account created successfully');
+        AppRoutes.pushReplacement(context, const LoginPage());
+      } else if (authState.status == AuthStatus.error) {
+        SnackbarUtils.showError(
+          context,
+          authState.errorMessage ?? 'Registration failed. Please try again.',
+        );
       }
     }
   }
@@ -86,7 +100,20 @@ class _SignupPageState extends ConsumerState<SignupPage> {
   }
 
   @override
+  void initState() {
+    super.initState();
+    Future.microtask((){
+      ref.read(batchViewModelProvider.notifier).getAllBatches();
+    });
+  }
+  @override
   Widget build(BuildContext context) {
+    final batchState=ref.watch(batchViewModelProvider);
+
+    if(batchState.status==BatchStatus.loaded){
+      _batches=batchState.batches;
+    }
+
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(
@@ -103,15 +130,13 @@ class _SignupPageState extends ConsumerState<SignupPage> {
         ),
       ),
       body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24.0),
-            child: Form(
-              key: _formKey,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24.0),
+          child: Form(
+            key: _formKey,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
                   // Logo and Header
                   Center(
                     child: Column(
@@ -284,8 +309,8 @@ class _SignupPageState extends ConsumerState<SignupPage> {
                     ),
                     items: _batches.map((batch) {
                       return DropdownMenuItem<String>(
-                        value: batch['id'],
-                        child: Text(batch['name']!),
+                        value: batch.batchId,
+                        child: Text(batch.batchName),
                       );
                     }).toList(),
                     onChanged: (value) {
@@ -464,7 +489,6 @@ class _SignupPageState extends ConsumerState<SignupPage> {
             ),
           ),
         ),
-      ),
-    );
+      );
   }
 }

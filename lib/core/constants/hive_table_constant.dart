@@ -15,6 +15,9 @@ class HiveTableConstant {
   static const int studentTypeId = 2;
   static const String studentTable = 'student_table';
 
+  static const int authTypeId = 5;
+  static const String authTable = 'auth_table';
+
   static const int categoryTypeId = 3;
   static const String categoryTable = 'category_table';
 

@@ -137,6 +137,7 @@ dependencies:
 
   # Networking
   dio: ^5.9.2
+  pretty_dio_logger: ^1.4.0
   dio_smart_retry: ^7.0.1
   connectivity_plus: ^7.1.1
 
@@ -145,7 +146,7 @@ dependencies:
   shared_preferences: ^2.5.5
   jwt_decoder: ^2.0.1
   google_sign_in: ^7.2.0
-  sign_in_with_apple: ^8.0.0
+  sign_in_with_apple: ^6.1.3
 
   # Media Handling
   flutter_image_compress: ^2.4.0
@@ -192,6 +193,8 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  config:
+    enable-swift-package-manager: false
 
   fonts:
     - family: Inter

@@ -5,6 +5,7 @@ import '../../../../app/routes/app_routes.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../core/utils/snackbar_utils.dart';
 import '../../../dashboard/presentation/pages/dashboard_page.dart';
+import '../view_model/auth_viewmodel.dart';
 import 'signup_page.dart';
 
 class LoginPage extends ConsumerStatefulWidget {
@@ -19,7 +20,6 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   bool _obscurePassword = true;
-  bool _isLoading = false;
 
   @override
   void dispose() {
@@ -29,21 +29,27 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   }
 
   Future<void> _handleLogin() async {
-    if (_formKey.currentState!.validate()) {
-      setState(() {
-        _isLoading = true;
-      });
+    if (!_formKey.currentState!.validate()) {
+      return;
+    }
 
-      
-      await Future.delayed(const Duration(seconds: 2));
+    final email = _emailController.text.trim();
+    final password = _passwordController.text.trim();
 
-      if (mounted) {
-        setState(() {
-          _isLoading = false;
-        });
-        // Navigate to dashboard
-        AppRoutes.pushReplacement(context, const DashboardPage());
-      }
+    await ref.read(authViewModelProvider.notifier).login(email, password);
+
+    if (!mounted) return;
+
+    final authState = ref.read(authViewModelProvider);
+
+    if (authState.status == AuthStatus.authenticated) {
+      SnackbarUtils.showSuccess(context, 'Login successful');
+      AppRoutes.pushReplacement(context, const DashboardPage());
+    } else if (authState.status == AuthStatus.error) {
+      SnackbarUtils.showError(
+        context,
+        authState.errorMessage ?? 'Login failed. Please try again.',
+      );
     }
   }
 
@@ -71,6 +77,8 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     final isDarkMode = Theme.of(context).brightness == Brightness.dark;
     final textColor = Theme.of(context).textTheme.bodyLarge?.color ?? AppColors.textDark;
     final secondaryTextColor = Theme.of(context).textTheme.bodySmall?.color ?? AppColors.textMuted;
+    final authState = ref.watch(authViewModelProvider);
+    final isLoggingIn = authState.status == AuthStatus.loading;
 
     return Scaffold(
       body: SafeArea(
@@ -192,7 +200,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                 SizedBox(
                   height: 56,
                   child: ElevatedButton(
-                    onPressed: _isLoading ? null : _handleLogin,
+                    onPressed: isLoggingIn ? null : _handleLogin,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppColors.authPrimary,
                       foregroundColor: Colors.white,
@@ -201,7 +209,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                         borderRadius: BorderRadius.circular(12),
                       ),
                     ),
-                    child: _isLoading
+                    child: isLoggingIn
                         ? const SizedBox(
                             width: 24,
                             height: 24,

@@ -26,15 +26,19 @@ class BatchHiveModel extends HiveObject {
   BatchEntity toEntity() {
     return BatchEntity(
       batchId: batchId,
-      batchName: 'Chitwan $batchName',
+      batchName: batchName,
       status: status,
     );
   }
 
-  // FromEntity
-  factory BatchHiveModel.fromEntity(BatchEntity entity) {
-    return BatchHiveModel(batchName: entity.batchName);
-  }
+   // FromEntity
+   factory BatchHiveModel.fromEntity(BatchEntity entity) {
+     return BatchHiveModel(
+       batchId: entity.batchId,
+       batchName: entity.batchName,
+       status: entity.status,
+     );
+   }
 
   // ToEntityList
   static List<BatchEntity> toEntityList(List<BatchHiveModel> models) {
